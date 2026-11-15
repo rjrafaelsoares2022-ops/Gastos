@@ -590,6 +590,14 @@ header {
     ui.cfgUpdatedAt = new Date().toISOString();
     try { localStorage.setItem(UI_STORE, JSON.stringify(ui)); } catch (e) { /* sem armazenamento */ }
   }
+  // Casa Cabo Frio vira aba própria (15/11/2026), para não aparecer duplicada em Pessoal.
+  if (!ui.abaCasaCF) {
+    addSubEarly('Pessoal', 'Casa Cabo Frio');
+    if (!ui.pinned.includes('Casa Cabo Frio')) ui.pinned.push('Casa Cabo Frio');
+    ui.abaCasaCF = true;
+    ui.cfgUpdatedAt = new Date().toISOString();
+    try { localStorage.setItem(UI_STORE, JSON.stringify(ui)); } catch (e) { /* sem armazenamento */ }
+  }
   function addSubEarly(area, sub) {
     const list = ui.subs[area] || (ui.subs[area] = []);
     if (!list.some(x => x.toLowerCase() === sub.toLowerCase())) list.push(sub);
@@ -661,9 +669,12 @@ header {
   // ---------- Seleção ----------
   const alive = t => !t.deletedAt && !t.purged;
   const isFuture = t => !!t.date && t.date > todayIso();
+  // Tarefa de subcategoria que tem aba própria aparece só na aba dela, não em Trabalho/Pessoal.
+  const hasOwnTab = t => !!t.sub && ui.pinned.includes(t.sub);
+  const inArea = (t, area) => t.area === area && !hasOwnTab(t);
   function matchesFilter(t) {
     if (ui.filter.startsWith('sub:')) return t.sub === ui.filter.slice(4);
-    if (ui.filter !== 'all' && t.area !== ui.filter) return false;
+    if (ui.filter !== 'all' && !inArea(t, ui.filter)) return false;
     if (ui.sub && t.sub !== ui.sub) return false;
     return true;
   }
@@ -717,8 +728,8 @@ header {
     // abas: Todos, Trabalho, Pessoal e subcategorias fixadas (ex.: Pai)
     if (ui.filter.startsWith('sub:') && !ui.pinned.includes(ui.filter.slice(4))) ui.filter = 'all';
     const tabs = [['all', 'Todos', nowList.length],
-      ['Trabalho', '💼 Trabalho', nowList.filter(t => t.area === 'Trabalho').length],
-      ['Pessoal', '👤 Pessoal', nowList.filter(t => t.area === 'Pessoal').length]]
+      ['Trabalho', '💼 Trabalho', nowList.filter(t => inArea(t, 'Trabalho')).length],
+      ['Pessoal', '👤 Pessoal', nowList.filter(t => inArea(t, 'Pessoal')).length]]
       .concat(ui.pinned.map(s => ['sub:' + s, subIcon(s) + ' ' + s, nowList.filter(t => t.sub === s).length]));
     $('#filters').innerHTML = tabs.map(([k, l, n]) =>
       '<button class="chip' + (ui.filter === k ? ' on' : '') + '" data-filter="' + esc(k) + '">' + esc(l) + '<b>' + n + '</b></button>').join('');
@@ -727,7 +738,7 @@ header {
     let subHtml = '';
     if (ui.filter === 'Trabalho' || ui.filter === 'Pessoal') {
       const used = {};
-      pendingAll.filter(t => t.area === ui.filter && t.sub).forEach(t => { used[t.sub] = (used[t.sub] || 0) + 1; });
+      pendingAll.filter(t => inArea(t, ui.filter) && t.sub).forEach(t => { used[t.sub] = (used[t.sub] || 0) + 1; });
       const names = Object.keys(used).sort((a, b) => a.localeCompare(b, 'pt-BR'));
       if (ui.sub && !used[ui.sub]) ui.sub = '';
       if (names.length) {
