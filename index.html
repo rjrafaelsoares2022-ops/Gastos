@@ -550,7 +550,7 @@ header {
   const AREAS = { 'Trabalho': '💼', 'Pessoal': '👤' };
   const DEFAULT_SUBS = { Trabalho: [], Pessoal: ['Pai', 'Casa Ilha', 'Casa Cabo Frio', 'Saúde', 'Finanças', 'Diversos'] };
   const SUB_ICONS = { 'Pai': '👴', 'Mãe': '👵', 'Casa Ilha': '🏝️', 'Casa Cabo Frio': '🌊', 'Cabo Frio': '🏖️', 'Final de Semana': '🎉', 'Leila': '💜', 'Alane': '🏢', 'Casa': '🏠', 'Saúde': '🍎', 'Finanças': '💰', 'Diversos': '🧩' };
-  const subIcon = s => SUB_ICONS[s] || '🏷️';
+  const subIcon = s => SUB_ICONS[s] || (/^\s*alane\b/i.test(s) ? SUB_ICONS.Alane : '🏷️');
   const PRI_RANK = { 'Alta': 0, 'Média': 1, 'Baixa': 2 };
 
   const $ = s => document.querySelector(s);
@@ -606,6 +606,25 @@ header {
     ui.cfgUpdatedAt = new Date().toISOString();
     try { localStorage.setItem(UI_STORE, JSON.stringify(ui)); } catch (e) { /* sem armazenamento */ }
   }
+  // Aba da Alane é permanente: qualquer subcategoria "Alane..." (ex.: "ALANE (EX)") fica fixada como aba,
+  // e suas tarefas aparecem só nela, nunca em Pessoal. Reaplicado após cada sincronização. (03/12/2026)
+  function ensureAlaneTab(taskList) {
+    const isAlane = s => /^\s*alane\b/i.test(String(s || ''));
+    const names = new Set();
+    (ui.subs.Pessoal || []).forEach(s => { if (isAlane(s)) names.add(s); });
+    (ui.subs.Trabalho || []).forEach(s => { if (isAlane(s)) names.add(s); });
+    (taskList || []).forEach(t => { if (t && !t.deletedAt && isAlane(t.sub)) names.add(t.sub); });
+    if (!names.size) names.add('Alane');
+    // nomes usados nas tarefas vêm primeiro; a aba "Alane" vazia some se houver outro nome em uso
+    const used = new Set((taskList || []).filter(t => t && !t.deletedAt && isAlane(t.sub)).map(t => t.sub));
+    const keep = used.size ? Array.from(used) : Array.from(names).slice(0, 1);
+    let changed = false;
+    const before = ui.pinned.join('|');
+    ui.pinned = ui.pinned.filter(p => !isAlane(p) || keep.some(k => k.toLowerCase().trim() === p.toLowerCase().trim()));
+    keep.forEach(k => { if (!ui.pinned.some(p => p.toLowerCase().trim() === k.toLowerCase().trim())) ui.pinned.push(k); addSubEarly('Pessoal', k); });
+    if (ui.pinned.join('|') !== before) changed = true;
+    return changed;
+  }
   function addSubEarly(area, sub) {
     const list = ui.subs[area] || (ui.subs[area] = []);
     if (!list.some(x => x.toLowerCase() === sub.toLowerCase())) list.push(sub);
@@ -645,6 +664,7 @@ header {
     });
   }
   tasks.forEach(t => { if (!t.updatedAt) t.updatedAt = OLD_STAMP; });
+  if (ensureAlaneTab(tasks)) ui.cfgUpdatedAt = new Date().toISOString();
 
   // Lixeira guarda por 30 dias; depois a tarefa é marcada como removida (some de todos os aparelhos).
   const trashLimit = Date.now() - TRASH_DAYS * 86400000;
@@ -678,10 +698,11 @@ header {
   const alive = t => !t.deletedAt && !t.purged;
   const isFuture = t => !!t.date && t.date > todayIso();
   // Tarefa de subcategoria que tem aba própria aparece só na aba dela, não em Trabalho/Pessoal.
-  const hasOwnTab = t => !!t.sub && ui.pinned.includes(t.sub);
+  const sameSub = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const hasOwnTab = t => !!t.sub && ui.pinned.some(p => sameSub(p, t.sub));
   const inArea = (t, area) => t.area === area && !hasOwnTab(t);
   function matchesFilter(t) {
-    if (ui.filter.startsWith('sub:')) return t.sub === ui.filter.slice(4);
+    if (ui.filter.startsWith('sub:')) return sameSub(t.sub, ui.filter.slice(4));
     if (ui.filter !== 'all' && !inArea(t, ui.filter)) return false;
     if (ui.sub && t.sub !== ui.sub) return false;
     return true;
@@ -738,7 +759,7 @@ header {
     const tabs = [['all', 'Todos', nowList.length],
       ['Trabalho', '💼 Trabalho', nowList.filter(t => inArea(t, 'Trabalho')).length],
       ['Pessoal', '👤 Pessoal', nowList.filter(t => inArea(t, 'Pessoal')).length]]
-      .concat(ui.pinned.map(s => ['sub:' + s, subIcon(s) + ' ' + s, nowList.filter(t => t.sub === s).length]));
+      .concat(ui.pinned.map(s => ['sub:' + s, subIcon(s) + ' ' + s, nowList.filter(t => sameSub(t.sub, s)).length]));
     $('#filters').innerHTML = tabs.map(([k, l, n]) =>
       '<button class="chip' + (ui.filter === k ? ' on' : '') + '" data-filter="' + esc(k) + '">' + esc(l) + '<b>' + n + '</b></button>').join('');
 
@@ -1348,6 +1369,7 @@ header {
         ui.pinned = Array.isArray(j.config.pinned) ? j.config.pinned : ui.pinned;
         ui.cfgUpdatedAt = j.config.updatedAt;
       }
+      if (ensureAlaneTab(tasks)) { ui.cfgUpdatedAt = nowIso(); syncAgain = true; }
       saveLocal(); persistUi();
       lastSync = new Date();
       if (!$('#celebrate').classList.contains('show') && !document.querySelector('.task.leaving')) render();
