@@ -22,7 +22,8 @@
   --muted: #64748b;
   --line: #e2e8f0;
   --brand: #4f46e5;
-  /* Ordem: 1 urgente & importante, 2 urgente, 3 importante, 4 quando der */
+  /* Ordem: 5 impreterível, 1 urgente & importante, 2 urgente, 3 importante, 4 quando der */
+  --q5: #7c3aed; --q5-soft: #f5f3ff; --q5-line: #ddd6fe;
   --q1: #dc2626; --q1-soft: #fef2f2; --q1-line: #fecaca;
   --q2: #ea580c; --q2-soft: #fff7ed; --q2-line: #fed7aa;
   --q3: #2563eb; --q3-soft: #eff6ff; --q3-line: #bfdbfe;
@@ -122,6 +123,7 @@ header {
 .quick-q { display: none; gap: 6px; margin-top: 6px; }
 .quick.typing .quick-q { display: grid; grid-template-columns: repeat(4, 1fr); }
 .qbtn { padding: 8px 2px; border-radius: 9px; font-size: 12px; font-weight: 700; color: #fff; }
+.qbtn.q5 { background: linear-gradient(90deg, #4c1d95, #7c3aed); }
 .qbtn.q1 { background: var(--q1); } .qbtn.q2 { background: var(--q2); }
 .qbtn.q3 { background: var(--q3); } .qbtn.q4 { background: var(--q4); }
 
@@ -135,6 +137,14 @@ header {
 .quad.closed .caret { transform: rotate(-90deg); }
 .quad.closed .quad-body { display: none; }
 .quad-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Q5 — Impreterível: roxo pulsante, acima de tudo */
+.quad.q5 { border: 2px solid #5b21b6; box-shadow: 0 6px 24px rgba(124,58,237,.28), 0 0 0 3px rgba(124,58,237,.08); animation: pulse-q5 2.4s ease-in-out infinite; }
+.quad.q5 .quad-head { background: linear-gradient(90deg, #4c1d95, #7c3aed); color: #fff; padding: 13px 12px; }
+.quad.q5 .quad-head .qt { font-size: 16px; }
+.quad.q5 .count { background: #fff; color: var(--q5); }
+.quad.q5 .quad-body { background: #faf5ff; }
+@keyframes pulse-q5 { 0%,100%{box-shadow:0 6px 24px rgba(124,58,237,.28),0 0 0 3px rgba(124,58,237,.08)} 50%{box-shadow:0 6px 28px rgba(124,58,237,.4),0 0 0 5px rgba(124,58,237,.14)} }
 
 /* Q1 bem visível em vermelho */
 .quad.q1 { border: 2px solid #b91c1c; box-shadow: 0 6px 18px rgba(220,38,38,.18); }
@@ -157,6 +167,10 @@ header {
   border-radius: 10px; padding: 8px 10px;
   transition: opacity .25s, transform .25s;
 }
+.task.q5 { --qc: var(--q5); background: #f5f3ff; border-left: 6px solid #4c1d95; border-color: #5b21b6; }
+.task.q5 .task-title { font-weight: 750; color: #4c1d95; }
+.task.q5 .meta { color: #7c3aed; }
+.task.q5 .check { border-color: #7c3aed; }
 .task.q2 { --qc: var(--q2); } .task.q3 { --qc: var(--q3); } .task.q4 { --qc: var(--q4); }
 .task.leaving { opacity: 0; transform: translateX(40px) scale(.97); }
 
@@ -234,6 +248,7 @@ header {
 .seg.quads { display: grid; grid-template-columns: 1fr 1fr; }
 .seg.quads button { text-align: left; }
 .seg.quads button small { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
+.seg.quads button[data-v="5"].on { background: linear-gradient(90deg,#4c1d95,#7c3aed); border-color: #5b21b6; color: #fff; }
 .seg.quads button[data-v="1"].on { background: var(--q1); border-color: var(--q1); color: #fff; }
 .seg.quads button[data-v="2"].on { background: var(--q2-soft); border-color: var(--q2); color: var(--q2); }
 .seg.quads button[data-v="3"].on { background: var(--q3-soft); border-color: var(--q3); color: var(--q3); }
@@ -375,7 +390,7 @@ header {
     <div class="ring" id="ring"><span id="pct">0%</span></div>
     <div class="today-txt">
       <b id="todayHead">Metas de hoje</b>
-      <small>✅ <strong id="doneToday">0</strong> feitas · ⏳ <strong id="pendingCount">0</strong> faltam · 🔥 <strong id="q1Count">0</strong> no Q1</small>
+      <small>✅ <strong id="doneToday">0</strong> feitas · ⏳ <strong id="pendingCount">0</strong> faltam · 🟣🔥 <strong id="q1Count">0</strong> urgentes</small>
     </div>
   </button>
 
@@ -385,6 +400,7 @@ header {
       <button type="button" class="mic" id="micBtn" aria-label="Falar tarefa">🎤</button>
     </form>
     <div class="quick-q">
+      <button class="qbtn q5" data-q="5">🟣 Impreterível</button>
       <button class="qbtn q1" data-q="1">🔥 Agora</button>
       <button class="qbtn q2" data-q="2">⚡ Logo</button>
       <button class="qbtn q3" data-q="3">⭐ Agende</button>
@@ -458,6 +474,7 @@ header {
     <div class="field">
       <label>Quadrante</label>
       <div class="seg quads" id="fQuad">
+        <button type="button" data-v="5">🟣 Impreterível<small>Indiscutível — faça hoje</small></button>
         <button type="button" data-v="1">🔥 Faça agora<small>Urgente & importante</small></button>
         <button type="button" data-v="2">⚡ Resolva logo<small>Urgente</small></button>
         <button type="button" data-v="3">⭐ Agende<small>Importante</small></button>
@@ -542,6 +559,7 @@ header {
   const OLD_STAMP = '2000-01-01T00:00:00.000Z';
 
   const QUADS = {
+    5: { key: 'q5', icon: '🟣', name: 'Impreterível', action: 'Faça agora mesmo', label: 'Q5: Impreterível' },
     1: { key: 'q1', icon: '🔥', name: 'Urgente & Importante', action: 'Faça agora', label: 'Q1: Urgente & Importante' },
     2: { key: 'q2', icon: '⚡', name: 'Urgente', action: 'Resolva logo', label: 'Q2: Urgente' },
     3: { key: 'q3', icon: '⭐', name: 'Importante', action: 'Agende', label: 'Q3: Importante' },
@@ -787,14 +805,14 @@ header {
     $('#todayHead').textContent = st.total ? st.doneToday + ' de ' + st.total + ' metas de hoje' : 'Nenhuma meta para hoje';
     $('#doneToday').textContent = st.doneToday;
     $('#pendingCount').textContent = st.pending.length;
-    $('#q1Count').textContent = st.pending.filter(t => t.quadrant === 1).length;
+    $('#q1Count').textContent = st.pending.filter(t => t.quadrant === 1 || t.quadrant === 5).length;
 
     // quadrantes
-    let html = [1, 2, 3, 4].map(q => {
+    let html = [5, 1, 2, 3, 4].map(q => {
       const Q = QUADS[q];
       const list = shownNow.filter(t => t.quadrant === q).sort(sortPending);
       const body = list.length ? list.map(t => taskHtml(t)).join('')
-        : '<div class="empty">' + (q === 1 ? '🎉 Nada urgente agora. Bom trabalho!' : 'Nada por aqui hoje.') + '</div>';
+        : '<div class="empty">' + (q === 5 ? '✅ Nada impreterível. Dia livre!' : q === 1 ? '🎉 Nada urgente agora. Bom trabalho!' : 'Nada por aqui hoje.') + '</div>';
       return '<section class="quad ' + Q.key + (ui.closed[q] ? ' closed' : '') + '">' +
         '<button class="quad-head" data-toggle="' + q + '">' +
           '<span class="qt"><small>Q' + q + ' · ' + Q.action + '</small>' + Q.icon + ' ' + Q.name + '</span>' +
@@ -969,8 +987,10 @@ header {
 
     function keyword(i) {
       const w = n[i];
-      if (/^q[1-4]$/.test(w)) return { len: 1, quadrant: +w[1] };
+      if (/^q[1-5]$/.test(w)) return { len: 1, quadrant: +w[1] };
       if (['q', 'que', 'k', 'ke', 'cue', 'quadrante'].includes(w) && NUM[n[i + 1]]) return { len: 2, quadrant: NUM[n[i + 1]] };
+      if (['impreterivelmente','impreterivel','impreterível','indiscutivel','indiscutível'].includes(w)) return { len: 1, quadrant: 5 };
+      if (seq(i, ['faca', 'agora', 'mesmo'])) return { len: 3, quadrant: 5 };
       if (seq(i, ['urgente', 'e', 'importante']) || seq(i, ['importante', 'e', 'urgente'])) return { len: 3, quadrant: 1 };
       if (seq(i, ['faca', 'agora'])) return { len: 2, quadrant: 1 };
       if (seq(i, ['resolva', 'logo'])) return { len: 2, quadrant: 2 };
