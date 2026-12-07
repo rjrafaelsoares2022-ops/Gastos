@@ -577,7 +577,7 @@ header {
   const quadOf = q => QUADS[q] || QUADS[1];
   const AREAS = { 'Trabalho': '💼', 'Pessoal': '👤' };
   const DEFAULT_SUBS = { Trabalho: [], Pessoal: ['Pai', 'Casa Ilha', 'Casa Cabo Frio', 'Saúde', 'Finanças', 'Diversos'] };
-  const SUB_ICONS = { 'Pai': '👴', 'Mãe': '👵', 'Casa Ilha': '🏝️', 'Casa Cabo Frio': '🌊', 'Cabo Frio': '🏖️', 'Final de Semana': '🎉', 'Leila': '💜', 'Alane': '🏢', 'Casa': '🏠', 'Saúde': '🍎', 'Finanças': '💰', 'Diversos': '🧩' };
+  const SUB_ICONS = { 'Pai': '👴', 'Mãe': '👵', 'Casa Ilha': '🏝️', 'Casa Cabo Frio': '🌊', 'Cabo Frio': '🏖️', 'Final de Semana': '🎉', 'Leila': '💜', 'Carro': '🚗', 'Alane': '🏢', 'Casa': '🏠', 'Saúde': '🍎', 'Finanças': '💰', 'Diversos': '🧩' };
   const subIcon = s => SUB_ICONS[s] || (/^\s*alane\b/i.test(s) ? SUB_ICONS.Alane : '🏷️');
   const PRI_RANK = { 'Alta': 0, 'Média': 1, 'Baixa': 2 };
 
@@ -623,6 +623,14 @@ header {
     addSubEarly('Pessoal', 'Casa Cabo Frio');
     if (!ui.pinned.includes('Casa Cabo Frio')) ui.pinned.push('Casa Cabo Frio');
     ui.abaCasaCF = true;
+    ui.cfgUpdatedAt = new Date().toISOString();
+    try { localStorage.setItem(UI_STORE, JSON.stringify(ui)); } catch (e) { /* sem armazenamento */ }
+  }
+  // Aba Carro, pedida em 07/12/2026 (roda uma vez por aparelho).
+  if (!ui.abaCarro) {
+    addSubEarly('Pessoal', 'Carro');
+    if (!ui.pinned.includes('Carro')) ui.pinned.push('Carro');
+    ui.abaCarro = true;
     ui.cfgUpdatedAt = new Date().toISOString();
     try { localStorage.setItem(UI_STORE, JSON.stringify(ui)); } catch (e) { /* sem armazenamento */ }
   }
