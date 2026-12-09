@@ -75,7 +75,7 @@ header {
 .sync-dot.busy::after { background: #f59e0b; }
 .sync-dot.err::after { background: var(--q1); }
 
-.filters { display: flex; gap: 5px; padding-bottom: 10px; overflow-x: auto; scrollbar-width: none; }
+.filters { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 10px; }
 .filters::-webkit-scrollbar { display: none; }
 .filters.subs { margin-top: -4px; }
 .filters:empty { display: none; }
